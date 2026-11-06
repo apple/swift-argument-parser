@@ -9,6 +9,7 @@ add_library(EndToEndTests
   NestedCommandEndToEndTests.swift
   OptionalEndToEndTests.swift
   OptionGroupEndToEndTests.swift
+  ParsingTests+Performance.swift
   PositionalEndToEndTests.swift
   RawRepresentableEndToEndTests.swift
   RepeatingEndToEndTests.swift

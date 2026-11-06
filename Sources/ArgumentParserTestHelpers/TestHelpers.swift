@@ -72,6 +72,12 @@ public protocol TestableParsableCommand: ParsableCommand,
   var didRunExpectation: XCTestExpectation { get }
 }
 
+extension ResponseFileExpander {
+  package init(maxNestingDepth: Int = 32) {
+    self.init(prefix: "@", maxNestingDepth: maxNestingDepth)
+  }
+}
+
 extension TestableParsableCommand {
   @available(*, deprecated)
   public mutating func run() throws {

@@ -37,8 +37,8 @@ struct CommandParser {
   var currentNode: Tree<ParsableCommand.Type>
   var decodedArguments: [DecodedArguments] = []
 
-  var responseFilePrefix: Character? {
-    self.currentNode.element.configuration.responseFilePrefix
+  var responseFile: CommandConfiguration.ResponseFile {
+    self.currentNode.element.configuration.responseFile
   }
 
   var rootCommand: ParsableCommand.Type {
@@ -409,7 +409,7 @@ extension CommandParser {
     var split: SplitArguments
     do {
       split = try SplitArguments(
-        arguments: arguments, responseFilePrefix: self.responseFilePrefix)
+        arguments: arguments, responseFile: self.responseFile)
     } catch {
       throw CommandError(
         commandStack: [commandTree.element],

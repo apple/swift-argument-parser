@@ -751,17 +751,17 @@ extension SplitArguments {
   ///
   /// - Parameters:
   ///     - arguments: The input from the command line.
-  ///     - responseFilePrefix: A leading character representing a response
+  ///     - responseFile: A leading character representing a response
   ///       file argument, or `nil` to disable response file expansion.
   ///
   /// - Throws: If parsing fails.
   init(
     arguments: [String],
-    responseFilePrefix: Character?
+    responseFile: CommandConfiguration.ResponseFile
   ) throws {
     // Expand response files first
     let expanded: ResponseFileExpander.ExpansionResult
-    if let responseFilePrefix {
+    if case .enabled(let responseFilePrefix) = responseFile {
       do {
         var expander = ResponseFileExpander(prefix: responseFilePrefix)
         expanded = try expander.expandArguments(arguments)

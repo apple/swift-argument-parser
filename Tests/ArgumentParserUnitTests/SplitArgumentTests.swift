@@ -794,6 +794,6 @@ extension SplitArgumentTests {
 
 extension SplitArguments {
   init(arguments: [String]) throws {
-    try self.init(arguments: arguments, responseFilePrefix: "@")
+    try self.init(arguments: arguments, responseFile: .enabled)
   }
 }

@@ -9,8 +9,10 @@ add_library(UnitTests
   NameSpecificationTests.swift
   SerializedCompletionSuites.swift
   ResponseFileExpanderTests.swift
+  ResponseFileTokenizationTests.swift
   SplitArgumentTests.swift
   StringSnakeCaseTests.swift
+  StringTrimmedTests.swift
   StringWrappingTests.swift
   TreeTests.swift
   UsageGenerationTests.swift)

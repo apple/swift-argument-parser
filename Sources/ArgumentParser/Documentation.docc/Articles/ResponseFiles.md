@@ -12,12 +12,12 @@ Response files allow you to store command-line arguments in text files and refer
 - Avoiding command-line length limitations
 
 Swift Argument Parser response file support is opt-in per command. To
-enable it, set the `responseFilePrefix` property on the
+enable it, set the `responseFile` property on the
 `CommandConfiguration` of your root `ParsableCommand` (or
-`AsyncParsableCommand`) to the character that should introduce a
-response-file reference. The default value is `nil`, meaning response
-files are disabled and any argument that would otherwise look like
-`@file` is passed through as a literal value.
+`AsyncParsableCommand`) to `.enabled` or `.enabled(prefix:)`. The
+default value is `.disabled`, meaning response files are disabled and
+any argument that would otherwise look like `@file` is passed through
+as a literal value.
 
 ### Basic Usage
 
@@ -25,7 +25,7 @@ Enable response files by declaring a prefix on the root command:
 
 ```swift
 struct MyTool: ParsableCommand {
-    static let configuration = CommandConfiguration(responseFilePrefix: "@")
+    static let configuration = CommandConfiguration(responseFile: .enabled)
     // ...
 }
 ```
@@ -39,6 +39,17 @@ mycommand @args.txt --verbose
 
 This expands the contents of `args.txt` and includes them in the command-line arguments.
 
+You can freely mix a response file reference with ordinary command-line
+arguments, and reference more than one response file in a single
+invocation. Arguments are processed left to right in the order they
+appear, so a later argument — whether it comes from the command line or
+from a later response file — overrides an earlier one:
+
+```bash
+# args.txt contains "--count 10"
+mycommand @args.txt --count 20  # Final count is 20
+```
+
 #### Customizing the Response File Prefix
 
 The `@` character is the most widely used convention (for example,
@@ -49,17 +60,24 @@ including subcommand parsing.
 
 ```swift
 struct MyTool: ParsableCommand {
-    static let configuration = CommandConfiguration(responseFilePrefix: "+")
+    static let configuration = CommandConfiguration(
+      responseFile: .enabled(prefix: "+"))
     // ...
 }
 ```
 
 With this configuration, `mytool +args.txt` expands `args.txt` as a
 response file, while `mytool @foo` is passed through as a literal
-argument. The same doubling escape convention applies to the customized
-prefix — `++value` inside a response file produces the literal `+value`,
-mirroring the, implied response file prefix, `@@` → `@` behavior
-described in [Literal At Signs](#literal-at-signs).
+argument.
+
+To use a literal instance of the prefix character in an argument's
+value instead of triggering expansion, double it. With the default `@`
+prefix, `mycommand --username @@admin` passes `@admin` as the username.
+The same doubling escape works inside a response file, and follows
+whichever prefix the command configured — `@@important` decodes to
+`@important`, and with the customized `+` prefix above, `++value`
+decodes to `+value`. You can also avoid escaping altogether by wrapping
+the value in quotes; see [Quoted Arguments](#quoted-arguments).
 
 #### Response File Format
 
@@ -81,9 +99,9 @@ output.txt
 
 ##### Mixed Format
 ```
---input input.txt
+--input=input.txt
 --output output.txt
---verbose --count 42
+--verbose --count=42
 ```
 
 ### Advanced Features
@@ -112,9 +130,10 @@ they behave differently:
   quotes is taken verbatim; there is no escape processing. Use single quotes
   when the value contains backslashes or double quotes that you want to
   preserve exactly as written.
-- **Nested quotes** — a double-quoted string may contain unescaped single
-  quotes, and a single-quoted string may contain unescaped double quotes.
-  Only the outer quote style needs to be escaped or switched.
+
+Nested quotes also work: a double-quoted string may contain unescaped single
+quotes, and a single-quoted string may contain unescaped double quotes. Only
+the outer quote style needs to be escaped or switched.
 
 Examples:
 
@@ -157,23 +176,16 @@ Whitespace inside a quoted value (of either style) is preserved and treated
 as part of the value — it does not split the argument. Outside of quotes,
 runs of spaces and tabs separate arguments as usual.
 
+Line breaks behave the same way: outside quotes, a line break separates
+arguments exactly like a space or tab, which is what makes the
+one-argument-per-line format (shown above) work. Inside quotes, a line
+break is preserved as a literal character in the value, so a quoted
+argument can span multiple lines.
+
 ```
 # Both --title and --tags receive a single value each.
 --title "Grand Total"
 --tags  '  keep   the   spaces  '
-```
-
-##### `@file` inside a quoted argument
-
-The response-file prefix is only interpreted when it starts an *unquoted*
-token. A quoted string that happens to begin with `@` is passed through as a
-literal value (this differs from the `@@`-escape mechanism described in
-[Literal At Signs](#literal-at-signs), which only applies to unquoted
-tokens):
-
-```
---username "@admin"    # value is "@admin"; no file is opened
---pattern  '@daily'    # value is "@daily"; single quotes protect it too
 ```
 
 ##### Common mistakes
@@ -201,16 +213,6 @@ Use `#` to add comments to response files:
 --output production.app  # Output directory
 ```
 
-#### Equals Format
-
-Arguments can use the equals format:
-
-```
---input=input.txt
---output=output.txt
---count=42
-```
-
 #### Nested Response Files
 
 Response files can reference other response files:
@@ -234,127 +236,37 @@ Response files can reference other response files:
 --timeout 30
 ```
 
+The response-file prefix is only recognized at the start of an
+*unquoted* token, so a quoted value that happens to start with the
+prefix character — `'@daily'` or `"@admin"`, using the default `@`
+prefix — is passed through literally instead of being expanded; see
+[Quoted Arguments](#quoted-arguments).
+
 ### Error Handling
 
-Swift Argument Parser provides clear error messages for response file issues:
+Swift Argument Parser reports four kinds of response-file errors: the
+referenced file doesn't exist, the file couldn't be read (for example, a
+permissions problem), the file's content is malformed (such as an
+argument with mismatched quotes), and two files include each other —
+directly or transitively — or nesting goes past the maximum depth.
 
-#### File Not Found
-```
-Error: Response file not found: args.txt
-```
-
-#### Malformed Content
-```
-Error: Malformed content in response file 'args.txt': Line 3: Unclosed quote in argument
-```
-
-#### Recursive Inclusion
-```
-Error: Recursive response file inclusion detected: /path/to/recursive.txt
-```
-
-#### Maximum Nesting Depth
-```
-Error: Maximum nesting depth (32) exceeded for response files
-```
-
-### Examples
-
-#### Build Configuration
-
-Create different response files for different build configurations:
+When the input contains at least one `@file` reference, parsing errors
+— including ordinary argument errors, not just response-file errors —
+also include a block that pinpoints the offending argument's file and
+line, along with the chain of includes that led there:
 
 ```bash
-# debug.txt
---configuration debug
---enable-assertions
---debug-info-format dwarf
---output debug-build
+$ cat args.txt
+--name
+Taylor
+--count=foo
 
-# release.txt
---configuration release
---optimize-for-speed
---strip-debug-symbols
---output release-build
-```
-
-Use them with your build command:
-
-```bash
-myBuild @debug.txt
-myBuild build @release.txt
-```
-
-#### Testing with Multiple Inputs
-
-```bash
-# test-inputs.txt
---input test1.swift
---input test2.swift
---input test3.swift
---output-dir test-results
---format junit
---parallel
+$ mytool @args.txt
+Error: The value 'foo' is invalid for '--count <count>'
+  at args.txt:3
 ```
 
 ```bash
-myTest @test-inputs.txt
+$ mytool @missing.txt
+Error: Response file not found: missing.txt
 ```
-
-#### Database Migration
-
-```bash
-# migration.txt
---database-url postgresql://localhost/myapp
---migration-dir migrations/
---environment production
---backup-before-migration
---verbose
-```
-
-```bash
-migrate @migration.txt
-```
-
-### Mixing Response Files with Command-Line Arguments
-
-You can combine response files with regular command-line arguments:
-
-```bash
-mycommand @base-config.txt --override-setting value @additional-flags.txt
-```
-
-Arguments are processed in order, so later arguments can override earlier ones:
-
-```bash
-# If base-config.txt contains "--count 10"
-mycommand @base-config.txt --count 20  # Final count will be 20
-```
-
-### Literal At Signs
-
-To use a literal `@` character in an argument, escape it with `@@`:
-
-```bash
-mycommand --username @@admin  # Passes "@admin" as the username
-```
-
-In response files:
-
-```
---message @@important: This is critical
---email user@@example.com
-```
-
-Inside a response file, you can also protect a leading `@` by wrapping the
-value in quotes — see [Quoted Arguments](#quoted-arguments) for details on
-how quoted tokens beginning with `@` are passed through verbatim.
-
-### Performance Considerations
-
-Response files are processed efficiently:
-
-- Files are read once and cached during parsing
-- Large response files (thousands of arguments) are supported
-- Nested files are processed with recursion detection to prevent infinite loops
-- Memory usage scales linearly with the total number of arguments

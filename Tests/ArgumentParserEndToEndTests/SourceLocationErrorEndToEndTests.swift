@@ -20,12 +20,7 @@ import Testing
 //   * When the input contains NO @file reference, error messages are
 //     byte-for-byte identical to the legacy behavior (no location block).
 //   * When the input contains AT LEAST ONE @file reference, error messages
-//     include a multi-line `at … included from …` location block per the
-//     plan in `plans/source-location-tracking-architecture.md`.
-//
-// The "gate inactive" tests act as a regression guard — they should pass
-// today and continue to pass after the feature lands. The "gate active"
-// tests are expected to FAIL until the feature is implemented.
+//     include a multi-line `at … included from …` location block.
 //
 // Shared message-extraction helpers live in
 // `SourceLocationEndToEndTestSupport.swift`.
@@ -35,18 +30,13 @@ import Testing
 // MARK: - Test Commands
 
 private struct ErrorCommand: ParsableCommand {
-  static let configuration = CommandConfiguration(responseFilePrefix: "@")
+  static let configuration = CommandConfiguration(responseFile: .enabled)
   @Option var name: String
   @Option var count: Int = 1
   @Flag var verbose = false
 }
 
-// MARK: - Gate Inactive (regression guard)
-//
-// These tests assert that argv-only invocations produce the same error
-// messages as today. They should pass both before and after the feature
-// lands. If any of these tests fails after the feature ships, the gate
-// has leaked.
+// MARK: - No response file
 
 extension SourceLocationErrorEndToEndTests {
 
@@ -93,10 +83,7 @@ extension SourceLocationErrorEndToEndTests {
   }
 }
 
-// MARK: - Gate Active — single response file
-//
-// These tests are expected to FAIL today. They will pass once the
-// `at <file>:<line>` location block is appended to gated error messages.
+// MARK: - Single response file
 
 extension SourceLocationErrorEndToEndTests {
 
@@ -190,10 +177,7 @@ extension SourceLocationErrorEndToEndTests {
   }
 }
 
-// MARK: - Gate Active — nested response files
-//
-// Verifies the `at … included from …` chain rendering. Expected to FAIL
-// until the feature lands.
+// MARK: - Nested response files
 
 extension SourceLocationErrorEndToEndTests {
 
@@ -289,11 +273,7 @@ extension SourceLocationErrorEndToEndTests {
   }
 }
 
-// MARK: - Gate Active — mixed argv + response file
-//
-// When the gate is active because there's a response file in the input,
-// argv-origin errors should also be annotated (with `at argv[N]` rather
-// than a file:line). Expected to FAIL until the feature lands.
+// MARK: - Mixed argv + response file
 
 extension SourceLocationErrorEndToEndTests {
 

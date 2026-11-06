@@ -19,7 +19,7 @@ internal import Foundation
 ///
 /// Response files allow users to specify command-line arguments in files,
 /// which is useful for commands with many arguments or for reusable argument sets.
-internal struct ResponseFileExpander {
+package struct ResponseFileExpander {
   /// The prefix used to identify response file arguments.
   let prefix: Character
 
@@ -30,7 +30,7 @@ internal struct ResponseFileExpander {
   private var processingStack: [URL] = []
 
   /// Initializer.
-  init(prefix: Character, maxNestingDepth: Int = 32) {
+  package init(prefix: Character, maxNestingDepth: Int = 32) {
     self.prefix = prefix
     self.maxNestingDepth = maxNestingDepth
   }
@@ -354,6 +354,9 @@ extension ResponseFileExpander {
   /// - A newline **outside** a quoted segment separates tokens; a
   ///   newline **inside** a quoted segment is preserved as a literal
   ///   part of the token's value.
+  /// - A backslash immediately before a quote character outside of any
+  ///   quoted segment escapes it, producing a literal quote rather than
+  ///   opening an (unterminated) quoted region.
   fileprivate func tokenizeContent(_ content: String) -> [TokenizedArgument] {
     var result: [TokenizedArgument] = []
     var currentArg = ""
@@ -366,7 +369,12 @@ extension ResponseFileExpander {
     var escaped = false
     var inLineComment = false
 
-    for char in content {
+    let characters = Array(content)
+    var index = 0
+    while index < characters.count {
+      let char = characters[index]
+      index += 1
+
       if inLineComment {
         if char == "\n" {
           inLineComment = false
@@ -404,6 +412,21 @@ extension ResponseFileExpander {
       }
 
       let inQuotes = inDoubleQuotes || inSingleQuotes
+
+      if char == "\\", !inQuotes, index < characters.count,
+        characters[index] == "\"" || characters[index] == "'"
+      {
+        // A backslash directly followed by a quote character, outside
+        // of any quoted segment, escapes that quote to a literal
+        // character instead of opening a quoted region.
+        if !hasContent {
+          currentTokenLine = lineNumber
+          hasContent = true
+        }
+        currentArg.append(characters[index])
+        index += 1
+        continue
+      }
 
       switch char {
       case "\\":

@@ -15,17 +15,20 @@ import Testing
 
 @testable import ArgumentParser
 
-extension ResponseFileExpander {
-  fileprivate init(maxNestingDepth: Int = 32) {
-    self.init(prefix: "@", maxNestingDepth: maxNestingDepth)
-  }
-}
-
 @Suite struct ResponseFileExpanderTests {}
 
 // MARK: - ResponseFileExpander Unit Tests
 
 extension ResponseFileExpanderTests {
+  @Test func emptyResponseFile() async throws {
+    try await withTemporaryFile("empty.txt", content: "") { emptyFile in
+      var expander = ResponseFileExpander()
+      let input = ["@\(emptyFile)", "--name", "test"]
+      let result = try expander.expandArguments(input)
+
+      #expect(result.arguments.map { $0.value } == ["--name", "test"])
+    }
+  }
 
   @Test func expandArgumentsWithNoResponseFiles() throws {
     var expander = ResponseFileExpander()
@@ -448,16 +451,6 @@ extension ResponseFileExpanderTests {
       } catch {
         Issue.record("Expected ResponseFileError, got \(type(of: error))")
       }
-    }
-  }
-
-  @Test func emptyResponseFile() async throws {
-    try await withTemporaryFile("empty.txt", content: "") { emptyFile in
-      var expander = ResponseFileExpander()
-      let input = ["@\(emptyFile)", "--name", "test"]
-      let result = try expander.expandArguments(input)
-
-      #expect(result.arguments.map { $0.value } == ["--name", "test"])
     }
   }
 }

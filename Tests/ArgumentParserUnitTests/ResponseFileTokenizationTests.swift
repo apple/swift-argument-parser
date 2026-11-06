@@ -9,6 +9,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+import ArgumentParserTestHelpers
 import Foundation
 import Testing
 
@@ -25,14 +26,6 @@ import Testing
 // `Tests/ArgumentParserEndToEndTests/ResponseFileEndToEndTests.swift`.
 
 extension ResponseFileExpander {
-  /// Convenience init defaulting the prefix to `"@"`.
-  ///
-  /// Duplicated from `ResponseFileExpanderTests.swift` so both files
-  /// can build expanders without repeating the prefix argument.
-  fileprivate init(maxNestingDepth: Int = 32) {
-    self.init(prefix: "@", maxNestingDepth: maxNestingDepth)
-  }
-
   /// Test helper: tokenize `input` as a single response-file line and
   /// return the first token's value.
   ///
@@ -398,6 +391,17 @@ extension ResponseFileTokenizationTests.QuoteParsingTests {
     #expect(
       result.map { $0.value }
         == ["--json", #"{"key": "value"}"#])
+  }
+
+  // MARK: Escaping a quote character outside of quotes
+
+  @Test func backslashEscapesDoubleQuoteOutsideQuotes() throws {
+    // A backslash immediately before a quote character escapes it even
+    // outside of any quoted segment, producing a literal `"` rather than
+    // opening an (unterminated) quoted region.
+    var expander = ResponseFileExpander()
+    let result = try expander.firstToken(#"abc\"def"#, from: fileUrl)
+    #expect(result == #"abc"def"#)
   }
 
   // MARK: Mismatched-style quotes are implicitly terminated
