@@ -71,6 +71,11 @@ private struct Baz: ParsableArguments {
   @Option(parsing: .remaining) var names: [String] = []
 }
 
+private struct BazDefaulted: ParsableArguments {
+  @Flag var verbose: Bool = false
+  @Option(parsing: .remaining) var names: [String] = ["default"]
+}
+
 // swift-format-ignore: AlwaysUseLowerCamelCase
 extension RepeatingEndToEndTests {
   @Test func parsing_repeatingStringRemaining_1() {
@@ -83,6 +88,7 @@ extension RepeatingEndToEndTests {
   @Test func parsing_repeatingStringRemaining_2() {
     #expect(throws: (any Error).self) {
       try Baz.parse(["--names"])
+      try BazDefaulted.parse(["--names"])
     }
   }
 
