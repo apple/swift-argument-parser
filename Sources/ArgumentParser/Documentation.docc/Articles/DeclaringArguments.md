@@ -547,11 +547,15 @@ Any input after the `--` terminator is automatically treated as positional input
 Verbose: true, files: ["file1.swift", "file2.swift", "--other"]
 ```
 
-The `.unconditionalRemaining` parsing strategy uses whatever input is left after parsing known options and flags, even if that input is dash-prefixed, including the terminator itself. If `files` were defined as `@Argument(parsing: .unconditionalRemaining) var files: [String]`, then the resulting array would also include strings that look like options:
+The `.captureForPassthrough` parsing strategy captures inputs to pass on to another command. The parser stops recognizing options and flags at the first positional input or unrecognized option. Put this command's options and flags before that point, even when an earlier `@Argument` consumes the first positional input. For example, a required option written after the first positional input is reported as missing.
+
+If `files` were defined as `@Argument(parsing: .captureForPassthrough) var files: [String]`, the array would also capture dash-prefixed inputs and the `--` terminator itself:
 
 ```
 % example --verbose file1.swift file2.swift --other
 Verbose: true, files: ["file1.swift", "file2.swift", "--other"]
+% example file1.swift file2.swift --verbose
+Verbose: false, files: ["file1.swift", "file2.swift", "--verbose"]
 % example -- --verbose file1.swift file2.swift --other
 Verbose: false, files: ["--", "--verbose", "file1.swift", "file2.swift", "--other"]
 ```
