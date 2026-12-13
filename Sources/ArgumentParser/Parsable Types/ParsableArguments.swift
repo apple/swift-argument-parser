@@ -301,7 +301,7 @@ extension ArgumentSetProvider {
 extension ArgumentSet {
   init(
     _ type: ParsableArguments.Type, visibility: ArgumentVisibility,
-    parent: InputKey?
+    parent: InputKey?, previouslyDecoded: [DecodedArguments] = []
   ) {
     #if DEBUG
     do {
@@ -318,7 +318,15 @@ extension ArgumentSet {
 
         if let parsed = child.value as? ArgumentSetProvider {
           let key = InputKey(name: codingKey, parent: parent)
-          return parsed.argumentSet(for: key)
+          let arguments = parsed.argumentSet(for: key)
+          // OptionGroup reuses an already decoded value. Its positionals
+          // must not consume input intended for the subcommand.
+          if let group = arguments.argumentsType,
+            previouslyDecoded.contains(where: { $0.type == group })
+          {
+            return ArgumentSet(arguments.filter { !$0.isPositional })
+          }
+          return arguments
         } else {
           let arg = ArgumentDefinition(
             unparsedKey: codingKey,
@@ -332,6 +340,7 @@ extension ArgumentSet {
       a.joined().filter {
         $0.help.visibility.isAtLeastAsVisible(as: visibility)
       })
+    self.argumentsType = type
   }
 }
 

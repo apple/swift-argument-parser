@@ -19,6 +19,7 @@
 /// The `-v | -f` part is one *set* that’s optional, `<input> <output>` is
 /// another. Both of these can then be combined into a third set.
 struct ArgumentSet {
+  var argumentsType: ParsableArguments.Type?
   var content: [ArgumentDefinition] = []
   var namePositions: [Name: Int] = [:]
 
@@ -257,9 +258,14 @@ struct LenientParser {
   var argumentSet: ArgumentSet
   var inputArguments: SplitArguments
 
-  init(_ command: ParsableCommand.Type, _ split: SplitArguments) {
+  init(
+    _ command: ParsableCommand.Type, _ split: SplitArguments,
+    previouslyDecoded: [DecodedArguments] = []
+  ) {
     self.command = command
-    self.argumentSet = ArgumentSet(command, visibility: .private, parent: nil)
+    self.argumentSet = ArgumentSet(
+      command, visibility: .private, parent: nil,
+      previouslyDecoded: previouslyDecoded)
     self.inputArguments = split
   }
 

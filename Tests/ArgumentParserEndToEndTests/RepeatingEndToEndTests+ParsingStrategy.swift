@@ -77,6 +77,36 @@ extension RepeatingEndToEndTests {
   }
 }
 
+private struct ContextRoot: ParsableCommand {
+  static var configuration: CommandConfiguration {
+    .init(subcommands: [Child.self])
+  }
+
+  @Argument var context: String?
+
+  struct Child: ParsableCommand {
+    @OptionGroup var root: ContextRoot
+    @Option var inner: Int?
+    @Argument(parsing: .allUnrecognized) var query: [String]
+  }
+}
+
+extension RepeatingEndToEndTests {
+  @Test func allUnrecognizedWithInheritedContext() throws {
+    expectParseCommand(
+      ContextRoot.self, ContextRoot.Child.self,
+      [
+        "ctx", "child", "--include", "hello", "--inner", "123", "--exclude",
+        "hi",
+      ]
+    ) { cmd in
+      #expect(cmd.root.context == "ctx")
+      #expect(cmd.inner == 123)
+      #expect(cmd.query == ["--include", "hello", "--exclude", "hi"])
+    }
+  }
+}
+
 private struct AllUnrecognizedRoot: ParsableCommand {
   static var configuration: CommandConfiguration {
     .init(subcommands: [Child.self])
