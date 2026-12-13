@@ -202,7 +202,8 @@ extension CommandParser {
     _ split: inout SplitArguments
   ) throws -> ParsableCommand {
     // Parse the arguments, ignoring anything unexpected
-    var parser = LenientParser(currentNode.element, split)
+    var parser = LenientParser(
+      currentNode.element, split, previouslyDecoded: decodedArguments)
     let values = try parser.parse()
 
     if currentNode.element.includesAllUnrecognizedArgument {
