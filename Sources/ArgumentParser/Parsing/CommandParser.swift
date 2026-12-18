@@ -449,6 +449,16 @@ extension CommandParser {
       return
     }
 
+    // Both checks below need `--generate-completion-script` in the input, so
+    // skip building their parsers when no argument starts with it.
+    guard
+      split.originalInput.contains(where: {
+        $0.hasPrefix("--generate-completion-script")
+      })
+    else {
+      return
+    }
+
     // We don't have the ability to check for `--name [value]`-style args yet,
     // so we need to try parsing two different commands.
 
