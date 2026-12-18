@@ -278,4 +278,65 @@ extension SerializedTests.CompletionScriptTests {
   @Test func zshCustomCompletions() async throws {
     try await expectCustomCompletions(shell: .zsh)
   }
+
+  struct EchoPrefixCustom: ParsableCommand {
+    @Option(completion: .custom { _, _, prefix in [prefix] })
+    var opt: String?
+  }
+
+  @Test
+  func customCompletionUsesIndexedArgumentAndRejectsInvalidIndices() throws {
+    #if !os(Windows) && !os(WASI)
+    Platform.Environment[.shellName, as: CompletionShell.self] = .bash
+    defer { Platform.Environment[.shellName] = nil }
+
+    // Mid-line completion: index 2 ("foobar") with cursor at 2 -> prefix "fo" (not "tr" from args.last).
+    do {
+      _ = try EchoPrefixCustom.parse([
+        "---completion", "--", "--opt", "2", "2", "mytool", "--opt", "foobar",
+        "trailing",
+      ])
+      Issue.record("Expected completionScriptCustomResponse")
+    } catch let error as CommandError {
+      guard case .completionScriptCustomResponse(let output) = error.parserError
+      else {
+        throw error
+      }
+      expectEqualStrings(actual: output, expected: "fo")
+    }
+
+    // Trailing empty word: index == remainingArgs.count with cursorIndex 0 -> prefix "".
+    do {
+      _ = try EchoPrefixCustom.parse([
+        "---completion", "--", "--opt", "2", "0", "mytool", "--opt",
+      ])
+      Issue.record("Expected completionScriptCustomResponse")
+    } catch let error as CommandError {
+      guard case .completionScriptCustomResponse(let output) = error.parserError
+      else {
+        throw error
+      }
+      expectEqualStrings(actual: output, expected: "")
+    }
+
+    // Negative cursor index, negative word index, and out-of-range word index must fail cleanly instead of trapping.
+    for invalidArgs in [
+      ["---completion", "--", "--opt", "1", "-1", "mytool", "foo"],
+      ["---completion", "--", "--opt", "-1", "0", "mytool", "foo"],
+      ["---completion", "--", "--opt", "5", "0", "mytool", "foo"],
+    ] {
+      do {
+        _ = try EchoPrefixCustom.parse(invalidArgs)
+        Issue.record("Expected invalidState for \(invalidArgs)")
+      } catch let error as CommandError {
+        guard case .invalidState = error.parserError else {
+          Issue.record(
+            "Unexpected parser error \(error.parserError) for \(invalidArgs)"
+          )
+          continue
+        }
+      }
+    }
+    #endif
+  }
 }

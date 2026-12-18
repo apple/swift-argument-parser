@@ -603,30 +603,36 @@ private func parseCustomCompletionArguments(
   var args = args.dropFirst(0)
   guard
     let s = args.popFirst(),
-    let index = Int(s)
+    let index = Int(s),
+    index >= 0
   else {
     throw ParserError.invalidState
   }
 
   guard
     let arg = args.popFirst(),
-    let cursorIndexWithinCompletingArgument = Int(arg)
+    let cursorIndexWithinCompletingArgument = Int(arg),
+    cursorIndexWithinCompletingArgument >= 0
   else {
     throw ParserError.invalidState
   }
 
+  let remainingArgs = Array(args)
   let prefix: String
-  if let completingArgument = args.last {
+  if index < remainingArgs.count {
+    let completingArgument = remainingArgs[index]
     prefix = String(
       completingArgument.prefix(cursorIndexWithinCompletingArgument)
     )
-  } else if cursorIndexWithinCompletingArgument == 0 {
+  } else if index == remainingArgs.count,
+    cursorIndexWithinCompletingArgument == 0
+  {
     prefix = ""
   } else {
     throw ParserError.invalidState
   }
 
-  return (Array(args), index, prefix)
+  return (remainingArgs, index, prefix)
 }
 
 // MARK: Building Command Stacks
