@@ -201,11 +201,17 @@ extension CommandParser {
   fileprivate mutating func parseCurrent(
     _ split: inout SplitArguments
   ) throws -> ParsableCommand {
+    // Build the command's argument set once: each build initializes and
+    // reflects the command.
+    let argumentSet = ArgumentSet(
+      currentNode.element, visibility: .private, parent: nil)
+
     // Parse the arguments, ignoring anything unexpected
-    var parser = LenientParser(currentNode.element, split)
+    var parser = LenientParser(
+      currentNode.element, argumentSet: argumentSet, split)
     let values = try parser.parse()
 
-    if currentNode.element.includesAllUnrecognizedArgument {
+    if argumentSet.includesAllUnrecognizedArgument {
       // If this command includes an all-unrecognized argument, any built-in
       // flags will have been parsed into that argument. Check for flags
       // before decoding.

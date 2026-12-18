@@ -115,6 +115,15 @@ extension RepeatingEndToEndTests {
     }
   }
 
+  @Test func parsing_repeatingAllUnrecognized_Nested_Builtin() throws {
+    expectParseCommand(
+      AllUnrecognizedRoot.self, HelpCommand.self,
+      ["child", "--other", "one", "--help"]
+    ) { cmd in
+      // No need to test HelpCommand properties
+    }
+  }
+
   @Test func parsing_repeatingAllUnrecognized_Nested_Fails() throws {
     // Extra arguments need to make it to the child
     #expect(throws: (any Error).self) {
@@ -307,5 +316,33 @@ extension RepeatingEndToEndTests {
   @Test func parsing_repeatingCaptureForPassthrough_Fails() throws {
     // Only partially matches the `-fib` argument
     #expect(throws: (any Error).self) { try PassthroughArgs.parse(["-fib"]) }
+  }
+}
+
+// MARK: - Strategies in an argument set
+
+// swift-format-ignore: AlwaysUseLowerCamelCase
+extension RepeatingEndToEndTests {
+  @Test func argumentSet_includesParsingStrategies() throws {
+    let allUnrecognized = ArgumentSet(
+      AllUnrecognizedArgs.self, visibility: .private, parent: nil)
+    #expect(allUnrecognized.includesAllUnrecognizedArgument)
+    #expect(allUnrecognized.includesPassthroughArguments == false)
+
+    let nested = ArgumentSet(
+      AllUnrecognizedRoot.Child.self, visibility: .private, parent: nil)
+    #expect(nested.includesAllUnrecognizedArgument)
+    #expect(nested.includesPassthroughArguments == false)
+
+    let passthrough = ArgumentSet(
+      PassthroughArgs.self, visibility: .private, parent: nil)
+    #expect(passthrough.includesAllUnrecognizedArgument == false)
+    #expect(passthrough.includesPassthroughArguments)
+    #expect(PassthroughArgs.includesPassthroughArguments)
+
+    let postTerminator = ArgumentSet(
+      PostTerminatorArgs.self, visibility: .private, parent: nil)
+    #expect(postTerminator.includesAllUnrecognizedArgument == false)
+    #expect(postTerminator.includesPassthroughArguments == false)
   }
 }
