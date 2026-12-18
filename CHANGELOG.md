@@ -10,6 +10,10 @@ Add new items at the end of the relevant section under **Unreleased**.
 
 - `CommandConfiguration` now accepts a `helpBanner`, a string printed verbatim above the overview on a command's help screen and inherited by its subcommands unless they provide their own banner or the empty string.
 
+### Changes
+
+- The check for `--generate-completion-script` now builds its parsers only when an argument starts with that flag, instead of on every parse.
+
 ---
 
 ## [1.8.2] - 2026-06-04

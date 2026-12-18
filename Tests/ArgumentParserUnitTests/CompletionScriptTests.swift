@@ -159,6 +159,41 @@ extension SerializedTests.CompletionScriptTests {
 }
 
 extension SerializedTests.CompletionScriptTests {
+  struct Request: ParsableCommand {
+    @Option var name = "x"
+    @Argument var files: [String] = []
+  }
+
+  @Test(
+    arguments: [
+      ["--generate-completion-script", "zsh"],
+      ["--generate-completion-script=zsh"],
+      ["--name", "y", "file", "--generate-completion-script", "zsh"],
+    ]
+  )
+  func completionScriptRequest(arguments: [String]) throws {
+    do {
+      _ = try Request.parseAsRoot(arguments)
+      Issue.record("Expected a completion script request for \(arguments)")
+    } catch {
+      #expect(
+        Request.fullMessage(for: error) == Request.completionScript(for: .zsh))
+      #expect(Request.exitCode(for: error) == .success)
+    }
+  }
+
+  @Test func completionScriptNotRequested() throws {
+    // Only the flag itself requests a script, not an argument with its name.
+    let command = try Request.parseAsRoot([
+      "generate-completion-script", "--name", "y",
+    ])
+    let request = try #require(command as? Request)
+    #expect(request.name == "y")
+    #expect(request.files == ["generate-completion-script"])
+  }
+}
+
+extension SerializedTests.CompletionScriptTests {
   struct Custom: ParsableCommand {
     @Option(
       name: .shortAndLong,
