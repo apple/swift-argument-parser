@@ -104,6 +104,11 @@ extension StringProtocol where SubSequence == Substring {
   ///     // my-url-property
   func convertedToSnakeCase(separator: Character = "_") -> String {
     guard !isEmpty else { return "" }
+    if let separator = separator.asciiValue,
+      let result = asciiConvertedToSnakeCase(separator: separator)
+    {
+      return result
+    }
     var result = ""
     // Whether we should append a separator when we see a uppercase character.
     var separateOnUppercase = true
@@ -128,6 +133,48 @@ extension StringProtocol where SubSequence == Substring {
       result += character.lowercased()
     }
     return result
+  }
+
+  /// Returns this string converted to snake case, if it's all ASCII and its
+  /// bytes are contiguous.
+  ///
+  /// The result matches `convertedToSnakeCase(separator:)`'s; it's `nil`
+  /// otherwise. Property names are nearly always ASCII, and reading their bytes
+  /// in place avoids both copies and the Unicode property lookups that
+  /// `Character.isUppercase` and `Character.lowercased()` perform.
+  private func asciiConvertedToSnakeCase(separator: UInt8) -> String? {
+    let result = utf8.withContiguousStorageIfAvailable { input -> String? in
+      // One pass finds any non-ASCII byte and counts the uppercase letters,
+      // without branches, so that it vectorizes.
+      var allBits: UInt8 = 0
+      var uppercaseCount = 0
+      var index = 0
+      while index < input.count {
+        let byte = input[index]
+        allBits |= byte
+        uppercaseCount &+= isASCIIUppercase(byte) ? 1 : 0
+        index &+= 1
+      }
+      guard allBits < 0x80 else { return nil }
+      // Without an uppercase letter, the string is already in snake case.
+      guard uppercaseCount > 0 else { return String(self) }
+
+      // A separator only goes before an uppercase letter, so this is enough
+      // room, and a result of up to 15 bytes is stored without an allocation.
+      let capacity = input.count + uppercaseCount
+      if #available(macOS 11, iOS 14, tvOS 14, watchOS 7, *) {
+        return String(unsafeUninitializedCapacity: capacity) { output in
+          writeSnakeCase(input, separator: separator, into: output)
+        }
+      } else {
+        let output = [UInt8](unsafeUninitializedCapacity: capacity) {
+          output, count in
+          count = writeSnakeCase(input, separator: separator, into: output)
+        }
+        return String(decoding: output, as: UTF8.self)
+      }
+    }
+    return result ?? nil
   }
 
   /// Returns the edit distance between this string and the provided target string.
@@ -276,4 +323,52 @@ extension Character {
       return false
     }
   }
+}
+
+private func isASCIIUppercase(_ byte: UInt8) -> Bool {
+  byte &- UInt8(ascii: "A") < 26
+}
+
+private func isASCIILowercase(_ byte: UInt8) -> Bool {
+  byte &- UInt8(ascii: "a") < 26
+}
+
+/// Writes `input`, an ASCII string, converted to snake case into `output`, and
+/// returns the number of bytes written.
+///
+/// `output` must have room for `input.count` bytes plus one for each uppercase
+/// letter in `input`.
+private func writeSnakeCase(
+  _ input: UnsafeBufferPointer<UInt8>, separator: UInt8,
+  into output: UnsafeMutableBufferPointer<UInt8>
+) -> Int {
+  var count = 0
+  // Whether we should append a separator when we see a uppercase character.
+  var separateOnUppercase = true
+  var index = 0
+  while index < input.count {
+    let byte = input[index]
+    if isASCIIUppercase(byte) {
+      if separateOnUppercase && count > 0 {
+        output[count] = separator
+        count += 1
+      }
+      // Separate words before an uppercase character that is followed by
+      // another uppercase character and then a lowercase one, like "L" in
+      // "URLSession".
+      separateOnUppercase =
+        index + 2 < input.count && isASCIIUppercase(input[index + 1])
+        && isASCIILowercase(input[index + 2])
+      // Append the lowercased character.
+      output[count] = byte | 0x20
+    } else {
+      // If the character is `separator`, we do not want to append another
+      // separator when we see the next uppercase character.
+      separateOnUppercase = byte != separator
+      output[count] = byte
+    }
+    count += 1
+    index += 1
+  }
+  return count
 }

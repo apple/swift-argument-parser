@@ -106,4 +106,54 @@ struct StringSnakeCaseTests {
   func stringSnakeCaseWithSeparator(value: String, expected: String) {
     #expect(value.convertedToSnakeCase(separator: "-") == expected)
   }
+
+  // ASCII names take a faster path: these check it against the expectations of
+  // the general one, around separators, digits, multi-byte characters, the
+  // bytes beside the letters, results either side of 15 bytes (stored inline or
+  // allocated), names without uppercase letters (returned as they are), and
+  // names long enough for the vectorized scan.
+  @Test(
+    arguments: [
+      ("abcdefghijklNo", "_", "abcdefghijkl_no"),
+      ("abcdefghijklmNo", "_", "abcdefghijklm_no"),
+      ("alreadylowercase", "-", "alreadylowercase"),
+      ("@A[Z`a{z", "_", "@_a[_z`a{z"),
+      (
+        "propertyNameLongEnoughToReachTheVectorLoopOfSixtyFourBytesOrMoreXY",
+        "-",
+        "property-name-long-enough-to-reach-the-vector-loop-of-sixty-four-bytes-or-more-xy"
+      ),
+      (
+        "propertyNameLongEnoughToReachTheVectorLoopOfSixtyFourBytesOrMoreXYÉ",
+        "_",
+        "property_name_long_enough_to_reach_the_vector_loop_of_sixty_four_bytes_or_more_xyé"
+      ),
+      (
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", "_",
+        "abcdefghijklmnopqrstuvwxy_zabcdefghijklmnopqrstuvwxyz"
+      ),
+      ("my-URLThing", "-", "my-url-thing"),
+      ("my_URLThing", "_", "my_url_thing"),
+      ("a-B", "-", "a-b"),
+      ("x-y_Z", "-", "x-y_-z"),
+      ("aBC", "-", "a-bc"),
+      ("AB", "-", "ab"),
+      ("ABc", "_", "a_bc"),
+      ("X1Y", "_", "x1_y"),
+      ("HTTP2Server", "-", "http2-server"),
+      ("CRLF\r\nThing", "_", "crlf\r\n_thing"),
+      ("myURLThingÉ", "_", "my_url_thing_é"),
+    ] as [(String, Character, String)]
+  )
+  func stringSnakeCaseWithEachSeparator(
+    value: String, separator: Character, expected: String
+  ) {
+    #expect(value.convertedToSnakeCase(separator: separator) == expected)
+  }
+
+  @Test func substringSnakeCase() {
+    let substring = "xxmyURLThing".dropFirst(2)
+    #expect(substring.convertedToSnakeCase() == "my_url_thing")
+    #expect(substring.dropLast(5).convertedToSnakeCase() == "my_url")
+  }
 }
