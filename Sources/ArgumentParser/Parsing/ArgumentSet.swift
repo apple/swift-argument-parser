@@ -206,6 +206,24 @@ extension ArgumentSet {
 }
 
 extension ArgumentSet {
+  /// `true` if this set contains any array arguments that are declared with
+  /// `.unconditionalRemaining`.
+  var includesPassthroughArguments: Bool {
+    contains(where: {
+      $0.isRepeatingPositional && $0.parsingStrategy == .allRemainingInput
+    })
+  }
+
+  /// `true` if this set contains any array arguments that are declared with
+  /// `.allUnrecognized`.
+  var includesAllUnrecognizedArgument: Bool {
+    contains(where: {
+      $0.isRepeatingPositional && $0.parsingStrategy == .allUnrecognized
+    })
+  }
+}
+
+extension ArgumentSet {
   /// Fills the given `ParsedValues` instance with initial values from this
   /// argument set.
   func setInitialValues(into parsed: inout ParsedValues) throws {
@@ -257,9 +275,12 @@ struct LenientParser {
   var argumentSet: ArgumentSet
   var inputArguments: SplitArguments
 
-  init(_ command: ParsableCommand.Type, _ split: SplitArguments) {
+  init(
+    _ command: ParsableCommand.Type, argumentSet: ArgumentSet,
+    _ split: SplitArguments
+  ) {
     self.command = command
-    self.argumentSet = ArgumentSet(command, visibility: .private, parent: nil)
+    self.argumentSet = argumentSet
     self.inputArguments = split
   }
 
