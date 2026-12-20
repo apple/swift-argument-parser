@@ -22,6 +22,8 @@ import Testing
     #expect("bar".editDistance(to: "foo") == 3)
     #expect("bar".editDistance(to: "baz") == 1)
     #expect("baz".editDistance(to: "bar") == 1)
+    #expect("a".editDistance(to: "aa") == 1)
+    #expect("aa".editDistance(to: "a") == 1)
     #expect("friend".editDistance(to: "fresh") == 3)
     #expect("friend".editDistance(to: "friend") == 0)
     #expect("friend".editDistance(to: "fried") == 1)
