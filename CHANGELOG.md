@@ -9,6 +9,7 @@ Add new items at the end of the relevant section under **Unreleased**.
 ### Additions
 
 - `CommandConfiguration` now accepts a `helpBanner`, a string printed verbatim above the overview on a command's help screen and inherited by its subcommands unless they provide their own banner or the empty string.
+- Commands can now opt in to response-file expansion by setting the `responseFile` property on their `CommandConfiguration` to `.enabled` or `.enabled(prefix:)` (for example, `static let configuration = CommandConfiguration(responseFile: .enabled)`). The property defaults to `.disabled`, meaning response-file expansion is disabled unless the root command opts in.
 
 ---
 

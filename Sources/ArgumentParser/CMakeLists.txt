@@ -14,6 +14,7 @@ add_library(ArgumentParser
   "Parsable Properties/NameSpecification.swift"
   "Parsable Properties/Option.swift"
   "Parsable Properties/OptionGroup.swift"
+  "Parsable Properties/ParentCommand.swift"
 
   "Parsable Types/AsyncParsableCommand.swift"
   "Parsable Types/CommandGroup.swift"
@@ -33,6 +34,7 @@ add_library(ArgumentParser
   Parsing/Parsed.swift
   Parsing/ParsedValues.swift
   Parsing/ParserError.swift
+  Parsing/ResponseFileExpander.swift
   Parsing/SplitArguments.swift
 
   Usage/DumpHelpGenerator.swift
@@ -61,6 +63,7 @@ add_library(ArgumentParser
 set_target_properties(ArgumentParser PROPERTIES
   INTERFACE_INCLUDE_DIRECTORIES ${CMAKE_Swift_MODULE_DIRECTORY})
 target_compile_options(ArgumentParser PRIVATE
+  -package-name swift_argument_parser
   $<$<BOOL:${BUILD_TESTING}>:-enable-testing>)
 target_link_libraries(ArgumentParser PRIVATE
   ArgumentParserToolInfo)

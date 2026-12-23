@@ -74,6 +74,46 @@ public struct CommandConfiguration: Sendable {
     }
   }
 
+  /// Whether a command opts in to response-file expansion, and with which
+  /// prefix character.
+  public enum ResponseFile: Sendable, Equatable {
+    /// Response-file expansion is disabled; an argument like `@file` is
+    /// passed through as a literal value.
+    case disabled
+
+    /// Response-file expansion is enabled, using `prefix` to introduce a
+    /// response-file reference (for example, `@` matches the widely used
+    /// convention `mycommand @args.txt`).
+    case enabled(prefix: Character)
+
+    /// Response-file expansion is enabled using the conventional `@`
+    /// prefix.
+    public static var enabled: Self {
+      .enabled(prefix: "@")
+    }
+
+    /// `true` if response-file expansion is enabled.
+    public var isEnabled: Bool {
+      switch self {
+      case .enabled:
+        return true
+      case .disabled:
+        return false
+      }
+    }
+
+    /// The character that introduces a response-file reference, or `nil`
+    /// if response-file expansion is disabled.
+    public var prefixCharacter: Character? {
+      switch self {
+      case .enabled(let prefix):
+        return prefix
+      case .disabled:
+        return nil
+      }
+    }
+  }
+
   /// An array of types that define subcommands for this command and are
   /// not part of any command group.
   public var ungroupedSubcommands: [ParsableCommand.Type]
@@ -93,6 +133,32 @@ public struct CommandConfiguration: Sendable {
   /// whether that be the derived name if `commandName` is not provided,
   /// or `commandName` itself if provided.
   public var aliases: [String]
+
+  /// Whether this command opts in to response-file expansion, and with
+  /// which prefix character.
+  ///
+  /// A command-line argument whose first character matches the configured
+  /// prefix is treated as a reference to a file whose contents should be
+  /// expanded in place. The default is `.disabled`, meaning response file
+  /// expansion is disabled and any argument that looks like `@file` is
+  /// passed through as a literal value.
+  ///
+  /// Set this on a root command to opt in to response file expansion,
+  /// either with the conventional `@` prefix (`.enabled`) or with a
+  /// custom character (`.enabled(prefix:)`). The root command's setting
+  /// determines the prefix used for the entire invocation, including
+  /// subcommand parsing.
+  ///
+  ///     struct MyTool: ParsableCommand {
+  ///       static let configuration = CommandConfiguration(
+  ///         responseFile: .enabled(prefix: "+"))
+  ///       // ...
+  ///     }
+  ///
+  /// With the above configuration, `mytool +args.txt` expands `args.txt`
+  /// as a response file, while `mytool @foo` is treated as a literal
+  /// argument.
+  public var responseFile: ResponseFile
 
   /// Creates the configuration for a command.
   ///
@@ -129,6 +195,10 @@ public struct CommandConfiguration: Sendable {
   ///   - aliases: An array of aliases for the command's name. All of the aliases
   ///     MUST not match the actual command name, whether that be the derived name
   ///     if `commandName` is not provided, or `commandName` itself if provided.
+  ///   - responseFile: Whether to opt in to response-file expansion, and
+  ///     with which prefix character. The default is `.disabled`. Set
+  ///     this on a root command to opt in to expansion (for example,
+  ///     `.enabled` for `mytool @args.txt`).
   public init(
     commandName: String? = nil,
     abstract: String = "",
@@ -141,7 +211,8 @@ public struct CommandConfiguration: Sendable {
     groupedSubcommands: [CommandGroup] = [],
     defaultSubcommand: ParsableCommand.Type? = nil,
     helpNames: NameSpecification? = nil,
-    aliases: [String] = []
+    aliases: [String] = [],
+    responseFile: ResponseFile = .disabled
   ) {
     self.commandName = commandName
     self.abstract = abstract
@@ -155,6 +226,7 @@ public struct CommandConfiguration: Sendable {
     self.defaultSubcommand = defaultSubcommand
     self.helpNames = helpNames
     self.aliases = aliases
+    self.responseFile = responseFile
   }
 
   /// Creates the configuration for a command with a "super-command"
@@ -172,7 +244,8 @@ public struct CommandConfiguration: Sendable {
     groupedSubcommands: [CommandGroup] = [],
     defaultSubcommand: ParsableCommand.Type? = nil,
     helpNames: NameSpecification? = nil,
-    aliases: [String] = []
+    aliases: [String] = [],
+    responseFile: ResponseFile = .disabled
   ) {
     self.commandName = commandName
     self._superCommandName = _superCommandName
@@ -187,6 +260,7 @@ public struct CommandConfiguration: Sendable {
     self.defaultSubcommand = defaultSubcommand
     self.helpNames = helpNames
     self.aliases = aliases
+    self.responseFile = responseFile
   }
 }
 
