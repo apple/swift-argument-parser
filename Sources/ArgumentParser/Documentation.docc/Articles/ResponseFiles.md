@@ -270,3 +270,29 @@ Error: The value 'foo' is invalid for '--count <count>'
 $ mytool @missing.txt
 Error: Response file not found: missing.txt
 ```
+
+### Inspecting Source Locations
+
+To see where every parsed value came from — not just the one that
+failed — pass the experimental `--experimental-dump-arguments-source-location`
+flag instead of a command's normal arguments. It parses the command
+line as usual, then prints the resulting value tree with each value's
+origin, instead of running the command:
+
+```bash
+$ cat deploy.txt
+--env
+prod
+
+$ mytool deploy @deploy.txt --experimental-dump-arguments-source-location
+deploy
+    ├── --env = prod
+          at deploy.txt:2
+          included from argv[1]
+    └── --verbose = false   (default)
+```
+
+Pass `--experimental-dump-arguments-source-location=json` for the same
+tree as machine-readable JSON. See <doc:ExperimentalFeatures> for this
+flag's stability guarantees.
+

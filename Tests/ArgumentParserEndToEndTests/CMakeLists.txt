@@ -22,6 +22,7 @@ add_library(EndToEndTests
   SimpleEndToEndTests.swift
   SingleValueParsingStrategyTests.swift
   SourceCompatEndToEndTests.swift
+  SourceLocationDumpEndToEndTests.swift
   SourceLocationEndToEndTestSupport.swift
   SourceLocationErrorEndToEndTests.swift
   SubcommandEndToEndTests.swift
