@@ -58,7 +58,7 @@ jobs:
           echo "PATH=$PATH" >> $GITHUB_ENV
           cmake --version
       - name: Configure CMake
-        run: cmake -GNinja -S . -B .cmake-build -DBUILD_EXAMPLES=1 -DBUILD_TESTING=0
+        run: cmake -GNinja -S . -B .cmake-build -DBUILD_EXAMPLES=1 -DBUILD_TESTING=1
       - name: Build
         run: cmake --build .cmake-build
 
