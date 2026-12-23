@@ -14,6 +14,7 @@ add_library(ArgumentParser
   "Parsable Properties/NameSpecification.swift"
   "Parsable Properties/Option.swift"
   "Parsable Properties/OptionGroup.swift"
+  "Parsable Properties/ParentCommand.swift"
 
   "Parsable Types/AsyncParsableCommand.swift"
   "Parsable Types/CommandGroup.swift"

@@ -1,8 +1,11 @@
 add_library(EndToEndTests
   AsyncCommandEndToEndTests.swift
   CustomParsingEndToEndTests.swift
+  DefaultAsFlagEndToEndTests.swift
+  DefaultSubcommandEndToEndTests.swift
   DefaultsEndToEndTests.swift
   EnumEndToEndTests.swift
+  EqualsEndToEndTests.swift
   FlagsEndToEndTests.swift
   JoinedEndToEndTests.swift
   LongNameWithShortDashEndToEndTests.swift
@@ -18,9 +21,12 @@ add_library(EndToEndTests
   ShortNameEndToEndTests.swift
   SimpleEndToEndTests.swift
   SingleValueParsingStrategyTests.swift
+  SourceCompatEndToEndTests.swift
   SourceLocationEndToEndTestSupport.swift
   SourceLocationErrorEndToEndTests.swift
   SubcommandEndToEndTests.swift
+  TransformEndToEndTests.swift
+  UnparsedValuesEndToEndTest.swift
   ValidationEndToEndTests.swift)
 target_link_libraries(EndToEndTests PUBLIC
   ArgumentParserTestHelpers)
