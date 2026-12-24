@@ -372,6 +372,33 @@ import Testing
     }
   }
 
+  #if DEBUG && compiler(>=6.2) && (os(macOS) || os(Linux) || os(Windows) || os(FreeBSD) || os(OpenBSD))
+  @Test func parsingOptionalBeforeRequiredExits() async throws {
+    let result = try await #require(
+      processExitsWith: .exitCode(1),
+      observing: [\.standardErrorContent]
+    ) {
+      struct Arguments: ParsableArguments {
+        @Argument var first: String?
+        @Argument var second: String
+      }
+
+      _ = try Arguments.parse(["foo"])
+    }
+
+    let diagnostic = String(
+      decoding: result.standardErrorContent, as: UTF8.self
+    )
+    .split(whereSeparator: \.isWhitespace)
+    .joined(separator: " ")
+    #expect(
+      diagnostic.contains(
+        "Can't have a required positional argument `second` following an "
+          + "optional positional argument `first`."
+      ))
+  }
+  #endif
+
   @Test func requiredPositionalArgumentAfterDefaultIsInvalid() throws {
     struct Arguments: ParsableArguments {
       @Argument var first: String = "default"
