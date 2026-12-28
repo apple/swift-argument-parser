@@ -31,6 +31,22 @@ private struct Bar: ParsableArguments {
 }
 
 extension ErrorMessageTests {
+  @Test func singleDashLongOptionWithInvalidShortValue() {
+    struct Reminder: ParsableArguments {
+      @Flag(name: .short) var alert = false
+      @Option(name: .short) var days: Int?
+      @Option var sound: String?
+      @Option var ad: String?
+    }
+
+    expectErrorMessage(
+      Reminder.self, ["-sound", "tink"],
+      "Unknown option '-sound'. Did you mean '--sound'?")
+    expectErrorMessage(
+      Reminder.self, ["-ad", "tink"],
+      "The value 'tink' is invalid for '-d <d>'")
+  }
+
   static let barCases: [ErrorCase] = [
     ErrorCase(
       id: "missing --name",

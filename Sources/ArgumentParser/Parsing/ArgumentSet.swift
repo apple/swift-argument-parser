@@ -704,8 +704,21 @@ struct LenientParser {
           _ = try update([origin], parsed.name, &result)
           usedOrigins.insert(origin)
         case .unary(let update):
-          try parseValue(
-            argument, parsed, origin, update, &result, &usedOrigins)
+          do {
+            try parseValue(
+              argument, parsed, origin, update, &result, &usedOrigins)
+          } catch let error as ParserError {
+            guard case .unableToParseValue = error,
+              let offset = origin.subIndex,
+              let input = originalInput.originalInput(at: origin),
+              case .longWithSingleDash(let name) = Name(input[...]),
+              argumentSet.first(matching: .name(.long(name))) != nil,
+              name.prefix(offset).contains(where: {
+                argumentSet.first(matching: .name(.short($0))) == nil
+              })
+            else { throw error }
+            throw ParserError.unknownOption(origin, .longWithSingleDash(name))
+          }
         case .optionalUnary(let nullaryHandler, let unaryHandler):
           // Hybrid behavior: try to find a value, fall back to flag behavior
           // For default-as-flag options, we need special handling in scanningForValue
