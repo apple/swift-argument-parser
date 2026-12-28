@@ -294,6 +294,16 @@ import Testing
       #expect(cmd.scanningStrategy == "scanning")
     }
 
+    for value in ["custom", ""] {
+      expectParse(
+        CommandWithAllowedStrategies.self,
+        ["--scanning-strategy=\(value)", "--next-strategy", "next-custom"]
+      ) { cmd in
+        #expect(cmd.nextStrategy == "next-custom")
+        #expect(cmd.scanningStrategy == value)
+      }
+    }
+
     expectParse(
       CommandWithAllowedStrategies.self,
       ["--next-strategy", "next-custom", "--scanning-strategy"]
