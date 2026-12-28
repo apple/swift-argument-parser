@@ -483,6 +483,7 @@ struct LenientParser {
     // For default-as-flag options with .scanningForValue, check if the next element
     // is a recognized option and fall back to flag behavior if so
     if case .scanningForValue = argument.parsingStrategy,
+      parsed.value == nil,
       let (_, element) = inputArguments.peekNext(),
       !element.isTerminator,
       case .option(let nextParsed) = element.value,
