@@ -1,5 +1,5 @@
-add_subdirectory(ArgumentParser)
 add_subdirectory(ArgumentParserToolInfo)
+add_subdirectory(ArgumentParser)
 if(BUILD_TESTING)
   add_subdirectory(ArgumentParserTestHelpers)
 endif()
