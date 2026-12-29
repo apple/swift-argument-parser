@@ -40,6 +40,9 @@ extension GeneratePlugin {
       try generationToolFile.exec(arguments: ["--help"])
       print(
         """
+        PLUGIN EXAMPLE:
+          swift package plugin \(Self.executableName) --configuration debug
+
         ADDITIONAL OPTIONS:
           --configuration <configuration>
                       Tool build configuration used to generate the
