@@ -58,7 +58,7 @@ var package = Package(
       capability: .command(
         intent: .custom(
           verb: "generate-manual",
-          description: "Generate a manual entry for a specified target.")),
+          description: "Generate manual pages for eligible executables in this package.")),
       dependencies: ["generate-manual"]),
 
     // Examples
