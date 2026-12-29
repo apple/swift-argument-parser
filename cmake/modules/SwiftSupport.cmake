@@ -98,15 +98,30 @@ function(_install_target module)
     return()
   endif()
 
+  _install_swift_module(${module} ${swift} ${swift_os})
+  if(module STREQUAL "ArgumentParser")
+    # Consumers need the imported module even when its code is linked statically.
+    _install_swift_module(ArgumentParserToolInfo ${swift} ${swift_os})
+  endif()
+endfunction()
+
+function(_install_swift_module module swift swift_os)
   get_target_property(module_name ${module} Swift_MODULE_NAME)
   if(NOT module_name)
     set(module_name ${module})
   endif()
 
-  install(FILES $<TARGET_PROPERTY:${module},Swift_MODULE_DIRECTORY>/${module_name}.swiftdoc
+  set(module_dir "$<TARGET_PROPERTY:${module},Swift_MODULE_DIRECTORY>")
+  # CMake 4 adds the configuration to Ninja Multi-Config's Swift module
+  # output directory without changing the target property.
+  if(CMAKE_GENERATOR STREQUAL "Ninja Multi-Config" AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.0)
+    string(APPEND module_dir "/$<CONFIG>")
+  endif()
+
+  install(FILES ${module_dir}/${module_name}.swiftdoc
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/${swift}/${swift_os}/${module_name}.swiftmodule
     RENAME ${Swift_MODULE_TRIPLE}.swiftdoc)
-  install(FILES $<TARGET_PROPERTY:${module},Swift_MODULE_DIRECTORY>/${module_name}.swiftmodule
+  install(FILES ${module_dir}/${module_name}.swiftmodule
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/${swift}/${swift_os}/${module_name}.swiftmodule
     RENAME ${Swift_MODULE_TRIPLE}.swiftmodule)
 endfunction()
