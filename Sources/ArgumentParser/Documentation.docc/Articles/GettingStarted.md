@@ -69,6 +69,29 @@ Finally, the `Count` command is designated as the program's entry point by apply
 
 > Note: The Swift compiler uses either the type marked with `@main` or a `main.swift` file as the entry point for an executable program. You can use either one, but not both — rename your `main.swift` file to the name of the command when you add `@main`. In this case, rename the file to `Count.swift`.   
 
+### Compiling the Example as a Single File
+
+To try the first example on macOS without creating a package for the executable, save it as `Count.swift`. From the directory containing that file, build the library from a local checkout and link it with `swiftc`:
+
+```sh
+parser=/path/to/swift-argument-parser
+swift build --package-path "$parser" -c release --target ArgumentParser
+products=$(swift build --package-path "$parser" -c release --show-bin-path)
+
+if [ -d "$products/ArgumentParser.swiftmodule" ]; then
+    swiftc -parse-as-library -I "$products" Count.swift \
+        "$products/ArgumentParser.o" "$products/ArgumentParserToolInfo.o" -o count
+else
+    swiftc -parse-as-library -I "$products/Modules" Count.swift \
+        "$products"/ArgumentParser.build/*.o "$products"/ArgumentParserToolInfo.build/*.o -o count
+fi
+./count readme.md readme.counts
+```
+
+The `-I` option tells the compiler where to find the modules. The object files supply the implementations at link time. Use `-parse-as-library` because this example declares its own `@main` entry point.
+
+This example handles two SwiftPM build layouts. For a project you maintain, declare a package dependency as shown above so SwiftPM manages the build and linking for you.
+
 ### Working with Named Options
 
 Our `count` tool may have a usability problem — it's not immediately clear whether a user should provide the input file first, or the output file. Instead of using positional arguments for our two inputs, let's specify that they should be labeled options:
