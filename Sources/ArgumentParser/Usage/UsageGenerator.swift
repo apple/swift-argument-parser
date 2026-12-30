@@ -263,10 +263,14 @@ extension ErrorMessageGenerator {
       .map { $0.help }
   }
 
+  /// Returns the argument that matches the given name from user input, which
+  /// never has `allowingJoined` set.
+  func argument(for name: Name) -> ArgumentDefinition? {
+    arguments.first { $0.names.contains { $0.nameToMatch == name.nameToMatch } }
+  }
+
   func valueName(for name: Name) -> String? {
-    arguments
-      .first { $0.names.contains(name) }
-      .map { $0.valueName }
+    argument(for: name).map { $0.valueName }
   }
 }
 
@@ -443,7 +447,7 @@ extension ErrorMessageGenerator {
   }
 
   func missingValueForOptionHelpMessage(name: Name) -> String {
-    guard let arg = arguments.first(where: { $0.names.contains(name) }) else {
+    guard let arg = argument(for: name) else {
       return ""
     }
 
