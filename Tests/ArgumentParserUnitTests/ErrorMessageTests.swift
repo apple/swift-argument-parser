@@ -80,6 +80,27 @@ extension ErrorMessageTests {
   }
 }
 
+private struct Joined: ParsableArguments {
+  @Option(
+    name: .customShort("D", allowingJoined: true),
+    help: "The debug level.")
+  var debug: String
+}
+
+extension ErrorMessageTests {
+  @Test func missingValueForJoinedOption() {
+    expectErrorMessage(Joined.self, ["-D"], "Missing value for '-D <D>'")
+    expectFullErrorMessage(
+      Joined.self, ["-D"],
+      """
+      Error: Missing value for '-D <D>'
+      Help:  -D <D>  The debug level.
+      Usage: joined -D <D>
+        See 'joined --help' for more information.
+      """)
+  }
+}
+
 private enum Format: String, Equatable, Decodable, ExpressibleByArgument,
   CaseIterable
 {
