@@ -196,13 +196,27 @@ extension CommandParser {
     return lastCommand
   }
 
+  private var builtInFlagNames: [Name] {
+    var names =
+      self.commandStack.getHelpNames(visibility: .default)
+      + self.commandStack.getHelpNames(visibility: .hidden)
+      + [Name.long("experimental-dump-help")]
+    if commandStack.contains(where: { !$0.configuration.version.isEmpty }) {
+      names.append(Name.long("version"))
+    }
+    return names
+  }
+
   /// Extracts the current command from `split`, throwing if decoding isn't
   /// possible.
   fileprivate mutating func parseCurrent(
     _ split: inout SplitArguments
   ) throws -> ParsableCommand {
     // Parse the arguments, ignoring anything unexpected
-    var parser = LenientParser(currentNode.element, split)
+    var parser = LenientParser(
+      currentNode.element,
+      split,
+      builtInFlags: builtInFlagNames)
     let values = try parser.parse()
 
     if currentNode.element.includesAllUnrecognizedArgument {

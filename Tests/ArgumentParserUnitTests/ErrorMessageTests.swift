@@ -411,3 +411,112 @@ extension ErrorMessageTests {
       "Unknown option '--cont'. Did you mean '--count'?")
   }
 }
+
+// MARK: - Unknown Option Before Invalid Positional
+
+private struct UnknownOptionWithArgument: ParsableCommand {
+  enum Kind: String, ExpressibleByArgument, CaseIterable {
+    case mean, median, mode
+  }
+
+  @Option(name: .shortAndLong) var kind: Kind = .mean
+  @Flag(name: .customShort("x")) var hex = false
+  @Argument var values: [Double] = []
+}
+
+private struct AllUnrecognizedWithTypedPositional: ParsableCommand {
+  @Argument var count: Int
+  @Argument(parsing: .allUnrecognized) var extra: [String] = []
+}
+
+private struct ParentWithSubcommandOption: ParsableCommand {
+  static let configuration = CommandConfiguration(subcommands: [Sub.self])
+
+  @Argument var count: Int = 0
+
+  struct Sub: ParsableCommand {
+    @Option var subOpt: String?
+  }
+}
+
+extension ErrorMessageTests {
+  static let unknownOptionBeforePositionalCases: [ErrorCase] = [
+    ErrorCase(
+      id: "misspelled long option before value",
+      arguments: ["--knd", "mean", "1", "2", "3"],
+      expected: "Unknown option '--knd'. Did you mean '--kind'?"),
+    ErrorCase(
+      id: "misspelled long option after valid positional",
+      arguments: ["1", "--knd", "mean", "2", "3"],
+      expected: "Unknown option '--knd'. Did you mean '--kind'?"),
+    ErrorCase(
+      id: "valid option then misspelled long option before value",
+      arguments: ["--kind", "mean", "--knd", "foo", "1"],
+      expected: "Unknown option '--knd'. Did you mean '--kind'?"),
+    ErrorCase(
+      id: "unknown short option before value",
+      arguments: ["-z", "mean", "1"],
+      expected: "Unknown option '-z'"),
+    ErrorCase(
+      id: "partially known short option pack before value",
+      arguments: ["-xz", "mean", "1"],
+      expected: "Unknown option '-z'"),
+    ErrorCase(
+      id: "unknown short option pack before value",
+      arguments: ["-yz", "mean", "1"],
+      expected: "Unknown option '-yz'"),
+    ErrorCase(
+      id: "misspelled long option with equals before invalid positional",
+      arguments: ["--knd=mean", "notanumber"],
+      expected: "Unknown option '--knd'. Did you mean '--kind'?"),
+    ErrorCase(
+      id: "invalid positional before unknown option",
+      arguments: ["notanumber", "--knd", "mean"],
+      expected: "The value 'notanumber' is invalid for '<values>'"),
+    ErrorCase(
+      id: "recognized option invalid value still wins",
+      arguments: ["--kind", "bad", "--knd", "mean"],
+      expected:
+        "The value 'bad' is invalid for '--kind <kind>'. Please provide one of 'mean', 'median' or 'mode'."
+    ),
+    ErrorCase(
+      id: "terminator separates unknown option from invalid positional",
+      arguments: ["--knd", "--", "notanumber"],
+      expected: "The value 'notanumber' is invalid for '<values>'"),
+    ErrorCase(
+      id: "option-like value after terminator",
+      arguments: ["--", "--knd"],
+      expected: "The value '--knd' is invalid for '<values>'"),
+    ErrorCase(
+      id: "built-in --help is not treated as unknown option",
+      arguments: ["--help", "notanumber"],
+      expected: "The value 'notanumber' is invalid for '<values>'"),
+    ErrorCase(
+      id: "built-in -h is not treated as unknown option",
+      arguments: ["-h", "notanumber"],
+      expected: "The value 'notanumber' is invalid for '<values>'"),
+  ]
+
+  @Test(arguments: unknownOptionBeforePositionalCases)
+  func unknownOptionBeforePositional(_ c: ErrorCase) {
+    expectErrorMessage(UnknownOptionWithArgument.self, c.arguments, c.expected)
+  }
+
+  @Test func allUnrecognizedAllowsUnknownOptionBeforeInvalidPositional() {
+    expectErrorMessage(
+      AllUnrecognizedWithTypedPositional.self,
+      ["--unknown", "notanumber"],
+      "The value 'notanumber' is invalid for '<count>'")
+  }
+
+  @Test func descendantSubcommandOptionIsNotReportedAsUnknown() {
+    expectErrorMessage(
+      ParentWithSubcommandOption.self,
+      ["--sub-opt", "notanumber"],
+      "The value 'notanumber' is invalid for '<count>'")
+    expectErrorMessage(
+      ParentWithSubcommandOption.self,
+      ["--bogus", "notanumber"],
+      "Unknown option '--bogus'")
+  }
+}

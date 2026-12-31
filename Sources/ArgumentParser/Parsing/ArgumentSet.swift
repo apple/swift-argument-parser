@@ -256,11 +256,17 @@ struct LenientParser {
   var command: ParsableCommand.Type
   var argumentSet: ArgumentSet
   var inputArguments: SplitArguments
+  var builtInFlags: [Name]
 
-  init(_ command: ParsableCommand.Type, _ split: SplitArguments) {
+  init(
+    _ command: ParsableCommand.Type,
+    _ split: SplitArguments,
+    builtInFlags: [Name] = []
+  ) {
     self.command = command
     self.argumentSet = ArgumentSet(command, visibility: .private, parent: nil)
     self.inputArguments = split
+    self.builtInFlags = builtInFlags
   }
 
   var defaultCapturesForPassthrough: Bool {
@@ -597,7 +603,19 @@ struct LenientParser {
         // swift-format-ignore: NeverForceUnwrap
         // FIXME: I dont actually know why this is safe
         let value = unusedInput.originalInput(at: origin)!
-        try update([origin], nil, value, &result)
+        do {
+          try update([origin], nil, value, &result)
+        } catch let error as ParserError {
+          if case .unableToParseValue = error,
+            !allowOptionsAsInput,
+            let unknownOption = firstUnknownOption(
+              in: unusedInput.elements[..<endOfInput],
+              before: arg.index)
+          {
+            throw unknownOption
+          }
+          throw error
+        }
         usedOrigins.insert(origin)
       } while argumentDefinition.isRepeatingPositional
     }
@@ -726,5 +744,67 @@ struct LenientParser {
     try parsePositionalValues(from: unusedArguments, into: &result)
 
     return result
+  }
+
+  /// Returns an `unknownOption` error for the first unrecognized option
+  /// strictly before `failingIndex` (and after any preceding `--` terminator),
+  /// skipping built-in flags and options recognized by descendant subcommands.
+  private func firstUnknownOption(
+    in elements: ArraySlice<SplitArguments.Element>,
+    before failingIndex: SplitArguments.Index
+  ) -> ParserError? {
+    guard !command.includesAllUnrecognizedArgument else { return nil }
+
+    var firstCandidate: (SplitArguments.Index, Name)?
+    for element in elements {
+      guard element.index < failingIndex else { break }
+
+      switch element.value {
+      case .terminator:
+        firstCandidate = nil
+      case .option(let parsed):
+        guard firstCandidate == nil,
+          !builtInFlags.contains(parsed.name),
+          !isRecognizedByDescendant(parsed)
+        else { continue }
+        firstCandidate = (element.index, parsed.name)
+      case .value:
+        continue
+      }
+    }
+
+    guard let (index, name) = firstCandidate else { return nil }
+    return .unknownOption(.argumentIndex(index), name)
+  }
+
+  private func isRecognizedByDescendant(_ parsed: ParsedArgument) -> Bool {
+    guard !subcommands.isEmpty else { return false }
+
+    var queue = subcommands
+    var visited: Set<ObjectIdentifier> = []
+    while let subcommand = queue.popLast() {
+      guard visited.insert(ObjectIdentifier(subcommand)).inserted else {
+        continue
+      }
+      if subcommand.includesAllUnrecognizedArgument {
+        return true
+      }
+
+      let subArgs = ArgumentSet(subcommand, visibility: .private, parent: nil)
+      if subArgs.first(matching: parsed) != nil {
+        return true
+      }
+      if !parsed.subarguments.isEmpty
+        && parsed.subarguments.allSatisfy({
+          subArgs.first(matching: $0.1) != nil
+        })
+      {
+        return true
+      }
+
+      queue.append(contentsOf: subcommand.configuration.subcommands)
+    }
+
+    return false
   }
 }
