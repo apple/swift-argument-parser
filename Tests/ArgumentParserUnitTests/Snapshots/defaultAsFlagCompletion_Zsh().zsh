@@ -62,7 +62,7 @@ _defaultasflag-test() {
         ;;
     arg)
         case "${words[1]}" in
-        help)
+        'help')
             "_defaultasflag-test_${words[1]}" && ret=0
             ;;
         esac

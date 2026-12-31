@@ -119,6 +119,28 @@ extension CommandInfoV0 {
       argumentSpecs.append("'(-): :->command'")
       argumentSpecs.append("'(-)*:: :->arg'")
 
+      let unaliasedSubcommands = subcommands.filter { $0.allNames.count == 1 }
+      let aliasedSubcommands = subcommands.filter { $0.allNames.count > 1 }
+      var subcommandCases: [String] = []
+      if !unaliasedSubcommands.isEmpty {
+        subcommandCases.append(
+          """
+                  \(unaliasedSubcommands.map { "'\($0.commandName.shellEscapeForSingleQuotedString())'" }.joined(separator: "|")))
+                      "\(functionName)_${words[1]}" && ret=0
+                      ;;
+          """
+        )
+      }
+      for subcommand in aliasedSubcommands {
+        subcommandCases.append(
+          """
+                  \(subcommand.allNames.map { "'\($0.shellEscapeForSingleQuotedString())'" }.joined(separator: "|")))
+                      "\(subcommand.completionFunctionName)" && ret=0
+                      ;;
+          """
+        )
+      }
+
       subcommandHandler = """
             case "${state}" in
             command)
@@ -135,9 +157,7 @@ extension CommandInfoV0 {
                 ;;
             arg)
                 case "${words[1]}" in
-                \(subcommands.map(\.commandName).joined(separator: "|")))
-                    "\(functionName)_${words[1]}" && ret=0
-                    ;;
+        \(subcommandCases.joined(separator: "\n"))
                 esac
                 ;;
             esac

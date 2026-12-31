@@ -279,3 +279,144 @@ extension SerializedTests.CompletionScriptTests {
     try await expectCustomCompletions(shell: .zsh)
   }
 }
+
+// MARK: - Subcommand Aliases
+
+extension SerializedTests.CompletionScriptTests {
+  struct AliasedRoot: ParsableCommand {
+    static let configuration = CommandConfiguration(
+      commandName: "aliased-tool",
+      subcommands: [Regular.self, Parent.self, HiddenAliased.self])
+
+    struct Regular: ParsableCommand {
+      static let configuration = CommandConfiguration(commandName: "regular")
+      @Flag var flag = false
+    }
+
+    struct Parent: ParsableCommand {
+      static let configuration = CommandConfiguration(
+        commandName: "parent",
+        subcommands: [Child.self, SpecialAlias.self],
+        aliases: ["p", "par"])
+
+      @Flag var verbose = false
+
+      struct Child: ParsableCommand {
+        static let configuration = CommandConfiguration(
+          commandName: "child",
+          aliases: ["c", "ch"])
+
+        @Option(completion: .list(["alpha", "beta"])) var mode: String
+        @Argument var input: String
+      }
+
+      struct SpecialAlias: ParsableCommand {
+        static let configuration = CommandConfiguration(
+          commandName: "query",
+          aliases: ["?", "q's"])
+      }
+    }
+
+    struct HiddenAliased: ParsableCommand {
+      static let configuration = CommandConfiguration(
+        commandName: "secret",
+        shouldDisplay: false,
+        aliases: ["s"])
+    }
+  }
+
+  struct AllAliasedRoot: ParsableCommand {
+    static let configuration = CommandConfiguration(
+      commandName: "all-aliased",
+      subcommands: [Build.self])
+
+    struct Build: ParsableCommand {
+      static let configuration = CommandConfiguration(
+        commandName: "build",
+        aliases: ["b"])
+    }
+  }
+
+  @Test func aliases_Bash() throws {
+    let script = AliasedRoot.completionScript(for: .bash)
+
+    #expect(script.contains("'regular'|'help')"))
+    #expect(script.contains(#""_aliased-tool_${subcommand}""#))
+    #expect(script.contains("'parent'|'p'|'par')"))
+    #expect(script.contains(#""_aliased-tool_parent""#))
+    #expect(script.contains("'child'|'c'|'ch')"))
+    #expect(script.contains(#""_aliased-tool_parent_child""#))
+    #expect(script.contains(#"'query'|'?'|'q'\''s')"#))
+    #expect(script.contains(#""_aliased-tool_parent_query""#))
+
+    #expect(script.contains("compgen -W 'regular parent help'"))
+    #expect(script.contains("compgen -W 'child query'"))
+    #expect(!script.contains("secret"))
+
+    let allAliasedScript = AllAliasedRoot.completionScript(for: .bash)
+    #expect(allAliasedScript.contains("'build'|'b')"))
+    #expect(allAliasedScript.contains(#""_all-aliased_build""#))
+    #expect(!allAliasedScript.contains("''|"))
+    #expect(!allAliasedScript.contains("    )\n"))
+  }
+
+  @Test func aliases_Zsh() throws {
+    let script = AliasedRoot.completionScript(for: .zsh)
+
+    #expect(script.contains("'regular'|'help')"))
+    #expect(script.contains(#""_aliased-tool_${words[1]}" && ret=0"#))
+    #expect(script.contains("'parent'|'p'|'par')"))
+    #expect(script.contains(#""_aliased-tool_parent" && ret=0"#))
+    #expect(script.contains("'child'|'c'|'ch')"))
+    #expect(script.contains(#""_aliased-tool_parent_child" && ret=0"#))
+    #expect(script.contains(#"'query'|'?'|'q'\''s')"#))
+    #expect(script.contains(#""_aliased-tool_parent_query" && ret=0"#))
+
+    #expect(script.contains("'parent:"))
+    #expect(script.contains("'child:"))
+    #expect(!script.contains("'p:"))
+    #expect(!script.contains("'par:"))
+    #expect(!script.contains("'c:"))
+    #expect(!script.contains("'ch:"))
+    #expect(!script.contains("'secret:"))
+    #expect(!script.contains("'s:"))
+  }
+
+  @Test func aliases_Fish() throws {
+    let script = AliasedRoot.completionScript(for: .fish)
+
+    #expect(
+      script.contains(
+        "        case 'parent' 'p' 'par'\n            set unparsed_tokens[1] 'parent'"
+      )
+    )
+    #expect(
+      script.contains(
+        "            case 'child' 'c' 'ch'\n                set unparsed_tokens[1] 'child'"
+      )
+    )
+    #expect(
+      script.contains(
+        #"            case 'query' '?' 'q\'s'"# + "\n"
+          + #"                set unparsed_tokens[1] 'query'"#
+      )
+    )
+    #expect(
+      !script.contains(
+        "        case 'regular'\n            set unparsed_tokens[1] 'regular'"
+      )
+    )
+    #expect(
+      !script.contains(
+        "    case 'aliased-tool'\n        set unparsed_tokens[1] 'aliased-tool'"
+      )
+    )
+
+    #expect(!script.contains("-fa 'p'"))
+    #expect(!script.contains("-fa 'par'"))
+    #expect(!script.contains("-fa 'c'"))
+    #expect(!script.contains("-fa 'ch'"))
+    #expect(!script.contains("-fa 'secret'"))
+    #expect(!script.contains("-fa 's'"))
+  }
+}

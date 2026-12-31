@@ -219,6 +219,14 @@ extension String {
 }
 
 extension CommandInfoV0 {
+  var allNames: [String] {
+    var names = [commandName]
+    for alias in aliases ?? [] where !alias.isEmpty && !names.contains(alias) {
+      names.append(alias)
+    }
+    return names
+  }
+
   var commandContext: [String] {
     (superCommands ?? []) + [commandName]
   }

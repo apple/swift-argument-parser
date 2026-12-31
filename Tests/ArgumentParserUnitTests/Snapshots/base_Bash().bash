@@ -218,7 +218,7 @@ _base-test() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    sub-command|escaped-command|help)
+    'sub-command'|'escaped-command'|'help')
         # Offer subcommand argument completions
         "_base-test_${subcommand}"
         ;;

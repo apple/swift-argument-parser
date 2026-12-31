@@ -100,9 +100,15 @@ extension CommandInfoV0 {
 
   private var commandCases: String {
     let subcommands = (subcommands ?? []).filter(\.shouldDisplay)
+    let isSubcommand = !(superCommands ?? []).isEmpty
+    let caseNames = isSubcommand ? allNames : [commandName]
+    let normalizeAlias =
+      caseNames.count > 1
+      ? "    set unparsed_tokens[1] '\(commandName.fishEscapeForSingleQuotedString())'\n"
+      : ""
     return """
-      case '\(commandName)'
-          \(parseSubcommandFunctionName) \(positionalArgumentCountArguments) \(
+      case \(caseNames.map { "'\($0.fishEscapeForSingleQuotedString())'" }.joined(separator: separator))
+      \(normalizeAlias)    \(parseSubcommandFunctionName) \(positionalArgumentCountArguments) \(
             completableArguments
             .compactMap(\.optionSpec)
             .map { "'\($0.fishEscapeForSingleQuotedString())'" }
