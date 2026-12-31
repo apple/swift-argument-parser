@@ -207,6 +207,16 @@ import Testing
 
         """,
       exitCode: .validationFailure)
+
+    try requireExecuteCommand(
+      command: "math stats average --knd mean 1 2 3",
+      expected: """
+        Error: Unknown option '--knd'. Did you mean '--kind'?
+        Usage: math stats average [--kind <kind>] [<values> ...]
+          See 'math stats average --help' for more information.
+
+        """,
+      exitCode: .validationFailure)
   }
 }
 
