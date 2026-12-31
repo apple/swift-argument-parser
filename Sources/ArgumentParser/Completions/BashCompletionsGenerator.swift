@@ -291,6 +291,30 @@ extension CommandInfoV0 {
     }
 
     if !subcommands.isEmpty {
+      let unaliasedSubcommands = subcommands.filter { $0.allNames.count == 1 }
+      let aliasedSubcommands = subcommands.filter { $0.allNames.count > 1 }
+      var subcommandCases: [String] = []
+      if !unaliasedSubcommands.isEmpty {
+        subcommandCases.append(
+          """
+              \(unaliasedSubcommands.map { "'\($0.commandName.shellEscapeForSingleQuotedString())'" }.joined(separator: "|")))
+                  # Offer subcommand argument completions
+                  "\(functionName)_${subcommand}"
+                  ;;
+          """
+        )
+      }
+      for subcommand in aliasedSubcommands {
+        subcommandCases.append(
+          """
+              \(subcommand.allNames.map { "'\($0.shellEscapeForSingleQuotedString())'" }.joined(separator: "|")))
+                  # Offer subcommand argument completions
+                  "\(subcommand.completionFunctionName)"
+                  ;;
+          """
+        )
+      }
+
       result += """
 
             # Offer subcommand / subcommand argument completions
@@ -298,10 +322,7 @@ extension CommandInfoV0 {
             unset 'unparsed_words[0]'
             unparsed_words=("${unparsed_words[@]}")
             case "${subcommand}" in
-            \(subcommands.map(\.commandName).joined(separator: "|")))
-                # Offer subcommand argument completions
-                "\(functionName)_${subcommand}"
-                ;;
+        \(subcommandCases.joined(separator: "\n"))
             *)
                 # Offer subcommand completions
                 COMPREPLY+=($(compgen -W '\(

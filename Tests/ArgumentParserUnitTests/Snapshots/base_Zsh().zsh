@@ -74,7 +74,7 @@ _base-test() {
         ;;
     arg)
         case "${words[1]}" in
-        sub-command|escaped-command|help)
+        'sub-command'|'escaped-command'|'help')
             "_base-test_${words[1]}" && ret=0
             ;;
         esac

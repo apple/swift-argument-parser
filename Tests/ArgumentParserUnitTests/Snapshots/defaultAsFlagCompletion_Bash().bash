@@ -199,7 +199,7 @@ _defaultasflag-test() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    help)
+    'help')
         # Offer subcommand argument completions
         "_defaultasflag-test_${subcommand}"
         ;;

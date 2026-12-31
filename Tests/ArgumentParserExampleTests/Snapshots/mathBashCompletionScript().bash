@@ -173,9 +173,13 @@ _math() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    add|multiply|stats|help)
+    'add'|'stats'|'help')
         # Offer subcommand argument completions
         "_math_${subcommand}"
+        ;;
+    'multiply'|'mul')
+        # Offer subcommand argument completions
+        "_math_multiply"
         ;;
     *)
         # Offer subcommand completions
@@ -212,9 +216,13 @@ _math_stats() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    average|stdev|quantiles)
+    'stdev'|'quantiles')
         # Offer subcommand argument completions
         "_math_stats_${subcommand}"
+        ;;
+    'average'|'avg')
+        # Offer subcommand argument completions
+        "_math_stats_average"
         ;;
     *)
         # Offer subcommand completions

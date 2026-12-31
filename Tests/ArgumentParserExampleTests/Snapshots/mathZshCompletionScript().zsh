@@ -59,8 +59,11 @@ _math() {
         ;;
     arg)
         case "${words[1]}" in
-        add|multiply|stats|help)
+        'add'|'stats'|'help')
             "_math_${words[1]}" && ret=0
+            ;;
+        'multiply'|'mul')
+            "_math_multiply" && ret=0
             ;;
         esac
         ;;
@@ -115,8 +118,11 @@ _math_stats() {
         ;;
     arg)
         case "${words[1]}" in
-        average|stdev|quantiles)
+        'stdev'|'quantiles')
             "_math_stats_${words[1]}" && ret=0
+            ;;
+        'average'|'avg')
+            "_math_stats_average" && ret=0
             ;;
         esac
         ;;

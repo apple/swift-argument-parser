@@ -24,12 +24,14 @@ function __math_parse_tokens -S
         switch $unparsed_tokens[1]
         case 'add'
             __math_parse_subcommand -r 1 'x/hex-output' 'version' 'h/help'
-        case 'multiply'
+        case 'multiply' 'mul'
+            set unparsed_tokens[1] 'multiply'
             __math_parse_subcommand -r 1 'x/hex-output' 'version' 'h/help'
         case 'stats'
             __math_parse_subcommand 0 'version' 'h/help'
             switch $unparsed_tokens[1]
-            case 'average'
+            case 'average' 'avg'
+                set unparsed_tokens[1] 'average'
                 __math_parse_subcommand -r 1 'kind=' 'version' 'h/help'
             case 'stdev'
                 __math_parse_subcommand -r 1 'version' 'h/help'
