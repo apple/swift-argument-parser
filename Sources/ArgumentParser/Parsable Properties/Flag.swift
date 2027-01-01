@@ -429,7 +429,7 @@ extension Flag where Value: EnumerableFlag {
         // flag that a user would provide on the command line, not a Swift value.
         let defaultValueFlag = initial.flatMap { value -> String? in
           let defaultKey = InputKey(
-            name: String(describing: value), parent: key)
+            name: value._caseName, parent: key)
           let defaultNames = Value.name(for: value).makeNames(defaultKey)
           return defaultNames.first?.synopsisString
         }
@@ -439,7 +439,7 @@ extension Flag where Value: EnumerableFlag {
 
         let args = Value.allCases.enumerated().map {
           (i, value) -> ArgumentDefinition in
-          let caseKey = InputKey(name: String(describing: value), parent: key)
+          let caseKey = InputKey(name: value._caseName, parent: key)
           let name = Value.name(for: value)
 
           let helpForCase = caseHelps[i] ?? help
@@ -554,7 +554,7 @@ extension Flag {
         let args = Element.allCases.enumerated().map {
           (i, value) -> ArgumentDefinition in
           let caseKey = InputKey(
-            name: String(describing: value), parent: parentKey)
+            name: value._caseName, parent: parentKey)
           let name = Element.name(for: value)
           let helpForCase = hasCustomCaseHelp ? (caseHelps[i] ?? help) : help
 
@@ -594,7 +594,7 @@ extension Flag {
         let args = Element.allCases.enumerated().map {
           (i, value) -> ArgumentDefinition in
           let caseKey = InputKey(
-            name: String(describing: value), parent: parentKey)
+            name: value._caseName, parent: parentKey)
           let name = Element.name(for: value)
           let helpForCase = hasCustomCaseHelp ? (caseHelps[i] ?? help) : help
           let help = ArgumentDefinition.Help(
