@@ -389,3 +389,145 @@ extension FlagsEndToEndTests {
     }
   }
 }
+
+// MARK: - RawRepresentable EnumerableFlag Names
+
+private enum Quote: String, EnumerableFlag {
+  case singleQuote = "single"
+  case doubleQuote = "double"
+}
+
+private enum ShortRawQuote: String, EnumerableFlag {
+  case singleQuote = "single"
+  case doubleQuote = "double"
+
+  static func name(for value: ShortRawQuote) -> NameSpecification {
+    .shortAndLong
+  }
+}
+
+private enum RawKind: String, ExpressibleByArgument, EnumerableFlag {
+  case one, two
+  case three = "custom-three"
+}
+
+private enum CustomDescribedFlag: String, EnumerableFlag,
+  CustomStringConvertible
+{
+  case alpha = "raw-alpha"
+
+  var description: String { "desc-alpha" }
+}
+
+private enum IntRawFlag: Int, ExpressibleByArgument, EnumerableFlag {
+  case one = 1
+  case two = 2
+}
+
+private struct RawValueRequiredFlag: ParsableArguments {
+  @Flag var quote: Quote
+}
+
+private struct RawValueDefaultedFlag: ParsableArguments {
+  @Flag var quote: Quote = .singleQuote
+}
+
+private struct RawValueOptionalFlag: ParsableArguments {
+  @Flag var quote: Quote?
+}
+
+private struct RawValueArrayFlag: ParsableArguments {
+  @Flag var quotes: [Quote] = []
+}
+
+private struct ShortRawValueFlags: ParsableArguments {
+  @Flag var quote: ShortRawQuote
+}
+
+private struct ConsistentEnumFlagsAndOptions: ParsableArguments {
+  @Option var kind: RawKind = .one
+  @Flag var allowedKinds: [RawKind] = []
+}
+
+private struct CustomDescribedFlags: ParsableArguments {
+  @Flag var flag: CustomDescribedFlag?
+}
+
+private struct IntRawFlagsAndOptions: ParsableArguments {
+  @Option var option: IntRawFlag?
+  @Flag var flag: IntRawFlag?
+}
+
+extension FlagsEndToEndTests {
+  @Test func enumerableFlag_usesRawValuesWithoutCustomStringConvertible() throws
+  {
+    expectParse(RawValueRequiredFlag.self, ["--single"]) { options in
+      #expect(options.quote == .singleQuote)
+    }
+    expectParse(RawValueDefaultedFlag.self, ["--double"]) { options in
+      #expect(options.quote == .doubleQuote)
+    }
+    expectParse(RawValueOptionalFlag.self, ["--single"]) { options in
+      #expect(options.quote == .singleQuote)
+    }
+    expectParse(RawValueArrayFlag.self, ["--single", "--double"]) { options in
+      #expect(options.quotes == [.singleQuote, .doubleQuote])
+    }
+
+    #expect(throws: (any Error).self) {
+      try RawValueRequiredFlag.parse(["--single-quote"])
+    }
+    #expect(throws: (any Error).self) {
+      try RawValueRequiredFlag.parse(["--double-quote"])
+    }
+  }
+
+  @Test func enumerableFlag_shortAndLongUsesRawValue() throws {
+    expectParse(ShortRawValueFlags.self, ["-s"]) { options in
+      #expect(options.quote == .singleQuote)
+    }
+    expectParse(ShortRawValueFlags.self, ["--single"]) { options in
+      #expect(options.quote == .singleQuote)
+    }
+    expectParse(ShortRawValueFlags.self, ["-d"]) { options in
+      #expect(options.quote == .doubleQuote)
+    }
+    expectParse(ShortRawValueFlags.self, ["--double"]) { options in
+      #expect(options.quote == .doubleQuote)
+    }
+  }
+
+  @Test func enumerableFlag_consistentWithExpressibleByArgument() throws {
+    expectParse(
+      ConsistentEnumFlagsAndOptions.self,
+      ["--kind", "custom-three", "--custom-three"]
+    ) { options in
+      #expect(options.kind == .three)
+      #expect(options.allowedKinds == [.three])
+    }
+
+    #expect(throws: (any Error).self) {
+      try ConsistentEnumFlagsAndOptions.parse(["--three"])
+    }
+  }
+
+  @Test func enumerableFlag_explicitCustomStringConvertibleTakesPrecedence()
+    throws
+  {
+    expectParse(CustomDescribedFlags.self, ["--desc-alpha"]) { options in
+      #expect(options.flag == .alpha)
+    }
+
+    #expect(throws: (any Error).self) {
+      try CustomDescribedFlags.parse(["--raw-alpha"])
+    }
+  }
+
+  @Test func enumerableFlag_intRawValue() throws {
+    expectParse(IntRawFlagsAndOptions.self, ["--option", "1", "--2"]) {
+      options in
+      #expect(options.option == .one)
+      #expect(options.flag == .two)
+    }
+  }
+}

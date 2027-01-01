@@ -88,3 +88,19 @@ where Self: RawRepresentable, Self: CustomStringConvertible {
     String(describing: rawValue)
   }
 }
+
+extension EnumerableFlag {
+  /// The name used when deriving command-line flag labels for this case.
+  ///
+  /// Prefers an explicit `CustomStringConvertible` conformance, then the
+  /// `rawValue` for `RawRepresentable` types, and finally the case name.
+  internal var _caseName: String {
+    if let custom = self as? any CustomStringConvertible {
+      return custom.description
+    }
+    if let rawRepresentable = self as? any RawRepresentable {
+      return String(describing: rawRepresentable.rawValue)
+    }
+    return String(describing: self)
+  }
+}

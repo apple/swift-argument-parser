@@ -272,6 +272,29 @@ extension HelpGenerationTests {
     var flag: Bool = false
   }
 
+  struct RawValueEnumerableFlagCommand: ParsableCommand {
+    enum Quote: String, EnumerableFlag {
+      case singleQuote = "single"
+      case doubleQuote = "double"
+    }
+
+    @Flag(help: "Quote style.")
+    var quote: Quote = .singleQuote
+  }
+
+  @Test func helpWithRawValueEnumerableFlag() async throws {
+    try requireHelp(
+      .default, for: RawValueEnumerableFlagCommand.self,
+      equals: """
+        USAGE: raw-value-enumerable-flag-command [--single] [--double]
+
+        OPTIONS:
+          --single/--double       Quote style. (default: --single)
+          -h, --help              Show help information.
+
+        """)
+  }
+
   @Test func helpWithMutuallyExclusiveFlags() async throws {
     try requireHelp(
       .default, for: E.self,
