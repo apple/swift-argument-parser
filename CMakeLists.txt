@@ -16,6 +16,21 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 set(CMAKE_Swift_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/swift)
 
+# Ninja does not pass the macOS deployment target to Swift (CMake #26174).
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND CMAKE_GENERATOR MATCHES "^Ninja"
+    AND CMAKE_OSX_DEPLOYMENT_TARGET AND NOT CMAKE_Swift_COMPILER_TARGET
+    AND NOT CMAKE_Swift_FLAGS MATCHES "(^| )-target( |$)")
+  set(swift_arch "${CMAKE_OSX_ARCHITECTURES}")
+  if(NOT swift_arch)
+    set(swift_arch "${CMAKE_SYSTEM_PROCESSOR}")
+  endif()
+  if(NOT swift_arch MATCHES ";")
+    set(swift_target "${swift_arch}-apple-macosx${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    add_compile_options("$<$<COMPILE_LANGUAGE:Swift>:-target;${swift_target}>")
+    add_link_options("$<$<LINK_LANGUAGE:Swift>:-target;${swift_target}>")
+  endif()
+endif()
+
 include(CTest)
 
 include(GNUInstallDirs)
